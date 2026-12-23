@@ -83,7 +83,7 @@
     }
     nav button {
       background: none; border: none; color: var(--muted); font-size: 0.78rem;
-      font-weight: 600; padding: 6px 14px; cursor: pointer;
+      font-weight: 600; padding: 6px 10px; cursor: pointer;
     }
     nav button.active { color: var(--gold); }
     .bar-wrap { background: #0b1120; border-radius: 6px; height: 10px; margin-top: 4px; overflow: hidden; }
@@ -150,7 +150,25 @@
             Editando registro existente — <b>anexe pelo menos 1 foto nova</b> para notificar o desenvolvedor.
             <button type="button" class="btn btn-sm btn-outline" style="margin-left:8px;" onclick="cancelarEdicao()">Cancelar</button>
           </div>
-          <div class="grid2">
+
+          <label>Breve relato do operador (o que aconteceu com o armamento) *</label>
+          <textarea id="n-relato-operador" rows="3" required placeholder="Descreva resumidamente o relato do operador sobre a pane ou dano..."></textarea>
+
+          <div class="grid2" style="margin-top:8px;">
+            <div>
+              <label>Nº de ordem do militar (operador) *</label>
+              <input id="n-ordem-operador" type="text" required placeholder="Ex.: 12345" />
+            </div>
+            <div>
+              <label>Contato do militar (telefone/WhatsApp) *</label>
+              <input id="n-contato-operador" type="tel" required placeholder="Ex.: (82) 99999-0000" />
+            </div>
+          </div>
+          <p class="sub" style="margin-top:4px; font-size:0.78rem; color:var(--gold);">
+            Caso sejam necessárias mais informações sobre como ocorreu a pane ou dano, os responsáveis entrarão em contato diretamente com o operador.
+          </p>
+
+          <div class="grid2" style="margin-top:8px;">
             <div>
               <label>Modelo *</label>
               <select id="n-modelo" required>
@@ -164,22 +182,12 @@
             </div>
           </div>
 
-          <div class="grid2">
-            <div>
-              <label>Subsistema *</label>
-              <select id="n-sub" required>
-                <option>Alimentação</option><option>Percussão/Disparo</option><option>Extração/Ejeção</option>
-                <option>Ferrolho/Corrediça</option><option>Carregador</option><option>Miras/Acessórios</option>
-                <option>Segurança</option><option>Outro</option>
-              </select>
-            </div>
-            <div>
-              <label>Escalão</label>
-              <select id="n-escalao">
-                <option>1º Escalão</option><option>2º Escalão</option><option>3º Escalão</option>
-              </select>
-            </div>
-          </div>
+          <label>Subsistema *</label>
+          <select id="n-sub" required>
+            <option>Alimentação</option><option>Percussão/Disparo</option><option>Extração/Ejeção</option>
+            <option>Ferrolho/Corrediça</option><option>Carregador</option><option>Miras/Acessórios</option>
+            <option>Segurança</option><option>Outro</option>
+          </select>
 
           <div class="grid2">
             <div>
@@ -192,7 +200,7 @@
             </div>
           </div>
 
-         <label>Status</label>
+          <label>Status</label>
           <select id="n-status">
             <option>Solucionado</option>
             <option>Realizado Paliativo</option>
@@ -223,6 +231,72 @@
         </form>
       </section>
 
+      <!-- ABA DISPAROS -->
+      <section id="tab-disparos" class="hidden">
+        <form class="card" id="form-disparo" onsubmit="salvarDisparo(event)">
+          <h3>Cadastrar Disparo</h3>
+          <p class="sub" style="margin-bottom:10px;">Registro exclusivo para controle do material bélico.</p>
+
+          <div class="grid2">
+            <div>
+              <label>Nº de série do armamento *</label>
+              <input id="d-serie" type="text" required placeholder="Ex.: ABC12345" />
+            </div>
+            <div>
+              <label>Nº do BO *</label>
+              <input id="d-bo" type="text" required placeholder="Ex.: 12345/2026" />
+            </div>
+          </div>
+
+          <div class="grid2" style="margin-top:8px;">
+            <div>
+              <label>Quantidade de disparos *</label>
+              <input id="d-qtd" type="number" min="1" required placeholder="Ex.: 2" />
+            </div>
+            <div>
+              <label>Situação da arma *</label>
+              <select id="d-situacao" required>
+                <option value="Acautelada">Acautelada</option>
+                <option value="Paga para o serviço">Paga para o serviço</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:8px;">
+            <label>Nº de ordem do militar *</label>
+            <input id="d-ordem" type="text" required placeholder="Ex.: 12345" />
+          </div>
+
+          <button type="submit" class="btn" id="btn-salvar-disparo" style="width:100%; margin-top:12px;">Registrar Disparo</button>
+          <div id="disparo-msg" style="margin-top:8px;"></div>
+        </form>
+
+        <form class="card" id="form-retificar-disparo" onsubmit="retificarDisparo(event)" style="margin-top:14px;">
+          <h3>Retificar Envio</h3>
+          <p class="sub" style="margin-bottom:10px;">Errou a quantidade de disparos? Informe abaixo para notificar o desenvolvedor e corrigir o controle.</p>
+
+          <div class="grid2">
+            <div>
+              <label>Nº do BO ou ID do envio *</label>
+              <input id="r-ref" type="text" required placeholder="Ex.: 12345/2026 ou DISP_..." />
+            </div>
+            <div>
+              <label>Nº de série do armamento *</label>
+              <input id="r-serie" type="text" required placeholder="Ex.: ABC12345" />
+            </div>
+          </div>
+
+          <label style="margin-top:8px;">Quantidade correta de disparos *</label>
+          <input id="r-qtd-correta" type="number" min="1" required placeholder="Ex.: 3" />
+
+          <label style="margin-top:8px;">Motivo / Observação (opcional)</label>
+          <textarea id="r-motivo" rows="2" placeholder="Ex.: Digitei 2 em vez de 3 disparos."></textarea>
+
+          <button type="submit" class="btn btn-outline" id="btn-retificar" style="width:100%; margin-top:12px;">Enviar Retificação</button>
+          <div id="retificar-msg" style="margin-top:8px;"></div>
+        </form>
+      </section>
+
       <!-- ABA RESUMO -->
       <section id="tab-resumo" class="hidden">
         <div class="card">
@@ -236,7 +310,8 @@
 
     <nav>
       <button id="nav-consulta" class="active" onclick="trocarAba('consulta')">🔍 Consulta</button>
-      <button id="nav-novo" onclick="trocarAba('novo')">➕ Novo Registro</button>
+      <button id="nav-novo" onclick="trocarAba('novo')">➕ Novo</button>
+      <button id="nav-disparos" onclick="trocarAba('disparos')">🎯 Disparos</button>
       <button id="nav-resumo" onclick="trocarAba('resumo')">📊 Resumo</button>
     </nav>
   </div>
@@ -390,7 +465,6 @@
       modelo: document.getElementById('n-modelo').value,
       serie: document.getElementById('n-serie').value.trim(),
       subsistema: document.getElementById('n-sub').value,
-      escalao: document.getElementById('n-escalao').value,
       opm: document.getElementById('n-opm').value.trim(),
       armeiro: document.getElementById('n-armeiro').value.trim(),
       status: document.getElementById('n-status').value,
@@ -398,6 +472,9 @@
       causa: document.getElementById('n-causa').value.trim(),
       solucao: document.getElementById('n-solucao').value.trim(),
       pecas: document.getElementById('n-pecas').value.trim(),
+      relato_operador: document.getElementById('n-relato-operador').value.trim(),
+      ordem_operador: document.getElementById('n-ordem-operador').value.trim(),
+      contato_operador: document.getElementById('n-contato-operador').value.trim(),
       fotos: fotosSelecionadas
     };
 
@@ -428,6 +505,85 @@
     } finally {
       btn.disabled = false;
       btn.textContent = isEdicao ? 'Enviar Edição e Notificar Desenvolvedor' : 'Salvar Registro no Drive';
+    }
+  }
+
+  async function salvarDisparo(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-salvar-disparo');
+    const msg = document.getElementById('disparo-msg');
+    btn.disabled = true;
+    btn.textContent = 'Registrando...';
+    msg.innerHTML = '';
+
+    const payload = {
+      acao: 'disparo',
+      serie: document.getElementById('d-serie').value.trim(),
+      bo: document.getElementById('d-bo').value.trim(),
+      qtd_disparos: Number(document.getElementById('d-qtd').value),
+      numero_ordem: document.getElementById('d-ordem').value.trim(),
+      situacao_arma: document.getElementById('d-situacao').value,
+      armeiro: usuario ? usuario.nome : '',
+      opm: usuario ? usuario.opm : ''
+    };
+
+    try {
+      const resp = await fetch(scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if (json.status === 'disparo_salvo') {
+        document.getElementById('form-disparo').reset();
+        msg.innerHTML = `<div class="msg ok">Disparo registrado com sucesso! (Protocolo: <b>${json.id}</b>)</div>`;
+      } else {
+        msg.innerHTML = `<div class="msg err">Erro: ${json.mensagem || 'desconhecido'}</div>`;
+      }
+    } catch (err) {
+      msg.innerHTML = '<div class="msg err">Falha de conexão ao registrar disparo.</div>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Registrar Disparo';
+    }
+  }
+
+  async function retificarDisparo(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-retificar');
+    const msg = document.getElementById('retificar-msg');
+    btn.disabled = true;
+    btn.textContent = 'Enviando retificação...';
+    msg.innerHTML = '';
+
+    const payload = {
+      acao: 'retificar_disparo',
+      ref_bo: document.getElementById('r-ref').value.trim(),
+      serie: document.getElementById('r-serie').value.trim(),
+      qtd_correta: Number(document.getElementById('r-qtd-correta').value),
+      motivo: document.getElementById('r-motivo').value.trim(),
+      armeiro: usuario ? usuario.nome : '',
+      opm: usuario ? usuario.opm : ''
+    };
+
+    try {
+      const resp = await fetch(scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if (json.status === 'retificacao_enviada') {
+        document.getElementById('form-retificar-disparo').reset();
+        msg.innerHTML = '<div class="msg ok">Retificação enviada e desenvolvedor notificado por e-mail!</div>';
+      } else {
+        msg.innerHTML = `<div class="msg err">Erro: ${json.mensagem || 'desconhecido'}</div>`;
+      }
+    } catch (err) {
+      msg.innerHTML = '<div class="msg err">Falha de conexão ao enviar retificação.</div>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Enviar Retificação';
     }
   }
 
@@ -482,12 +638,14 @@
     document.getElementById('n-modelo').value = r.modelo || 'Glock G17';
     document.getElementById('n-serie').value = r.serie || '';
     document.getElementById('n-sub').value = r.subsistema || 'Alimentação';
-    document.getElementById('n-escalao').value = r.escalao || '1º Escalão';
     document.getElementById('n-status').value = r.status || 'Solucionado';
     document.getElementById('n-defeito').value = r.defeito || '';
     document.getElementById('n-causa').value = r.causa || '';
     document.getElementById('n-solucao').value = r.solucao || '';
     document.getElementById('n-pecas').value = r.pecas || '';
+    document.getElementById('n-relato-operador').value = r.relato_operador || '';
+    document.getElementById('n-ordem-operador').value = r.ordem_operador || '';
+    document.getElementById('n-contato-operador').value = r.contato_operador || '';
     fotosSelecionadas = [];
     renderFotosPreview();
     document.getElementById('aviso-edicao').classList.remove('hidden');
@@ -523,7 +681,7 @@
 
   function exportarCSV() {
     if (!registros.length) return;
-    const cols = ['id','data','modelo','serie','subsistema','escalao','opm','armeiro','status','defeito','causa','solucao','pecas','fotos'];
+    const cols = ['id','data','modelo','serie','subsistema','opm','armeiro','status','defeito','causa','solucao','pecas','fotos','relato_operador','ordem_operador','contato_operador'];
     const linhas = [cols.join(';')];
     registros.forEach(r => {
       linhas.push(cols.map(c => `"${String(r[c] || '').replace(/"/g, '""')}"`).join(';'));
@@ -536,7 +694,7 @@
   }
 
   function trocarAba(nome) {
-    ['consulta', 'novo', 'resumo'].forEach(t => {
+    ['consulta', 'novo', 'disparos', 'resumo'].forEach(t => {
       document.getElementById('tab-' + t).classList.toggle('hidden', t !== nome);
       document.getElementById('nav-' + t).classList.toggle('active', t === nome);
     });
