@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Armeiro PMAL — Reserva de Armamento</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --border: #24304d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --gold: #eab308;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 74px; }
+    header {
+      background: #0f172a; border-bottom: 2px solid var(--gold);
+      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { font-weight: 800; font-size: 1rem; letter-spacing: 0.4px; }
+    .brand span { color: var(--gold); }
+    .sub { font-size: 0.72rem; color: var(--muted); }
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 4px; }
+    .status-dot.off { background: var(--danger); }
+    .status-dot.sync { background: var(--warn); }
+    .btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 10px 14px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); }
+    .container { padding: 14px; max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; background: #0b1120; border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 10px; font-size: 0.92rem;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .badge {
+      display: inline-block; font-size: 0.7rem; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px; background: #1e293b; color: var(--gold);
+    }
+    .badge.ok { background: rgba(34,197,94,0.18); color: var(--ok); }
+    .badge.warn { background: rgba(245,158,11,0.18); color: var(--warn); }
+    .badge.danger { background: rgba(239,68,68,0.18); color: var(--danger); }
+    .hidden { display: none !important; }
+    .msg { font-size: 0.85rem; margin-top: 8px; padding: 8px 10px; border-radius: 8px; }
+    .msg.err { background: rgba(239,68,68,0.15); color: #fca5a5; }
+    .msg.ok { background: rgba(34,197,94,0.15); color: #86efac; }
+    .thumb-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .thumb {
+      position: relative; width: 76px; height: 76px; border-radius: 8px;
+      overflow: hidden; border: 1px solid var(--border);
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb button {
+      position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.75);
+      color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer;
+    }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a;
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 8px 0; z-index: 20;
+    }
+    nav button {
+      background: none; border: none; color: var(--muted); font-size: 0.78rem;
+      font-weight: 600; padding: 6px 14px; cursor: pointer;
+    }
+    nav button.active { color: var(--gold); }
+    .bar-wrap { background: #0b1120; border-radius: 6px; height: 10px; margin-top: 4px; overflow: hidden; }
+    .bar { background: var(--primary); height: 100%; }
+    .login-box { max-width: 400px; margin: 40px auto; }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN -->
+  <div id="view-login" class="container login-box">
+    <div class="card">
+      <div class="brand" style="font-size:1.3rem;">ARMEIRO <span>PMAL</span></div>
+      <div class="sub" style="margin-bottom:14px;">Reserva de Armamento — Acesso Restrito</div>
+
+      <label>CPF</label>
+      <input id="login-user" type="text" inputmode="numeric" placeholder="Ex.: 000.000.000-00" autocomplete="username" />
+
+      <label>Senha</label>
+      <input id="login-pass" type="password" placeholder="••••••" autocomplete="current-password" />
+
+      <button class="btn" style="width:100%; margin-top:14px;" id="btn-login" onclick="fazerLogin()">Entrar</button>
+      <div id="login-msg"></div>
+
+      <p class="sub" style="margin-top:14px; text-align:center;">
+        Acesso autorizado exclusivamente pelo desenvolvedor (aba <b>Usuarios</b>).
+      </p>
+    </div>
+  </div>
+
+  <!-- APP PRINCIPAL -->
+  <div id="view-app" class="hidden">
+    <header>
+      <div>
+        <div class="brand">ARMEIRO <span>PMAL</span></div>
+        <div class="sub" id="user-info"><span class="status-dot" id="net-dot"></span>Conectado</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm btn-outline" onclick="sincronizarDados()">↻ Sync</button>
+        <button class="btn btn-sm btn-danger" onclick="logout()">Sair</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- ABA CONSULTA -->
+      <section id="tab-consulta">
+        <div class="card">
+          <input id="f-busca" type="search" placeholder="Buscar defeito, solução, peça..." oninput="renderConsulta()" />
+          <div class="grid2" style="margin-top:8px;">
+            <select id="f-modelo" onchange="renderConsulta()">
+              <option value="">Todos os modelos</option>
+              <option>Glock G17</option><option>IMBEL IA2</option><option>Benelli M3</option>
+              <option>CBC 151</option><option>Pistola 1911</option><option>Revólver</option><option>Outro</option>
+            </select>
+            <select id="f-sub" onchange="renderConsulta()">
+              <option value="">Todos subsistemas</option>
+              <option>Alimentação</option><option>Percussão/Disparo</option><option>Extração/Ejeção</option>
+              <option>Ferrolho/Corrediça</option><option>Carregador</option><option>Miras/Acessórios</option>
+              <option>Segurança</option><option>Outro</option>
+            </select>
+          </div>
+        </div>
+        <div id="lista-registros"></div>
+      </section>
+
+      <!-- ABA NOVO REGISTRO -->
+      <section id="tab-novo" class="hidden">
+        <form class="card" id="form-ocorrencia" onsubmit="salvarOcorrencia(event)">
+          <h3 style="margin-bottom:6px;">Lançar Defeito / Solução</h3>
+          <div class="grid2">
+            <div>
+              <label>Modelo *</label>
+              <select id="n-modelo" required>
+                <option>Glock G17</option><option>IMBEL IA2</option><option>Benelli M3</option>
+                <option>CBC 151</option><option>Pistola 1911</option><option>Revólver</option><option>Outro</option>
+              </select>
+            </div>
+            <div>
+              <label>Nº Série / Tombamento</label>
+              <input id="n-serie" type="text" placeholder="Ex.: ABC1234" />
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div>
+              <label>Subsistema *</label>
+              <select id="n-sub" required>
+                <option>Alimentação</option><option>Percussão/Disparo</option><option>Extração/Ejeção</option>
+                <option>Ferrolho/Corrediça</option><option>Carregador</option><option>Miras/Acessórios</option>
+                <option>Segurança</option><option>Outro</option>
+              </select>
+            </div>
+            <div>
+              <label>Escalão</label>
+              <select id="n-escalao">
+                <option>1º Escalão</option><option>2º Escalão</option><option>3º Escalão</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div>
+              <label>OPM / Reserva</label>
+              <input id="n-opm" type="text" required />
+            </div>
+            <div>
+              <label>Armeiro</label>
+              <input id="n-armeiro" type="text" required />
+            </div>
+          </div>
+
+          <label>Status</label>
+          <select id="n-status">
+            <option>Solucionado</option><option>Em análise</option>
+            <option>Aguardando peça</option><option>Recolhido 2º/3º escalão</option>
+          </select>
+
+          <label>Defeito encontrado *</label>
+          <textarea id="n-defeito" required placeholder="Descreva o sintoma encontrado..."></textarea>
+
+          <label>Causa provável</label>
+          <input id="n-causa" type="text" placeholder="Ex.: desgaste de mola, carbonização..." />
+
+          <label>Solução aplicada *</label>
+          <textarea id="n-solucao" required placeholder="Passo a passo da manutenção realizada..."></textarea>
+
+          <label>Peças substituídas</label>
+          <input id="n-pecas" type="text" placeholder="Ex.: mola recuperadora, extrator..." />
+
+          <label>Fotos do armamento (máx. 5 MB cada)</label>
+          <input id="n-fotos" type="file" accept="image/*" multiple onchange="selecionarFotos(event)" />
+          <div id="fotos-preview" class="thumb-grid"></div>
+          <div id="foto-erro"></div>
+
+          <button class="btn" style="width:100%; margin-top:14px;" id="btn-salvar" type="submit">Salvar Registro no Drive</button>
+          <div id="form-msg"></div>
+        </form>
+      </section>
+
+      <!-- ABA RESUMO -->
+      <section id="tab-resumo" class="hidden">
+        <div class="card">
+          <h3>Resumo da Base</h3>
+          <p class="sub" id="resumo-total" style="margin-top:4px;"></p>
+          <div id="resumo-modelos" style="margin-top:12px;"></div>
+          <button class="btn btn-outline" style="width:100%; margin-top:14px;" onclick="exportarCSV()">⬇ Exportar Base em CSV</button>
+        </div>
+      </section>
+    </div>
+
+    <nav>
+      <button id="nav-consulta" class="active" onclick="trocarAba('consulta')">🔍 Consulta</button>
+      <button id="nav-novo" onclick="trocarAba('novo')">➕ Novo Registro</button>
+      <button id="nav-resumo" onclick="trocarAba('resumo')">📊 Resumo</button>
+    </nav>
+  </div>
+
+<script>
+  const MAX_FOTO_BYTES = 5 * 1024 * 1024; // 5 MB
+  const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbzZbC8eAaC0qzFOXMegpuGnr3Hf66MU8vh-_1_1BFsbYfpzSYn8WbtzNObsIWZepcyW/exec';
+
+  let scriptUrl = localStorage.getItem('pmal_script_url') || DEFAULT_URL;
+  let usuario = JSON.parse(localStorage.getItem('pmal_usuario') || 'null');
+  let registros = JSON.parse(localStorage.getItem('pmal_registros') || '[]');
+  let fotosSelecionadas = [];
+
+  if (usuario) iniciarApp();
+
+  async function fazerLogin() {
+    const user = document.getElementById('login-user').value.trim();
+    const pass = document.getElementById('login-pass').value.trim();
+    const msg = document.getElementById('login-msg');
+    const btn = document.getElementById('btn-login');
+
+    if (!user || !pass) {
+      msg.innerHTML = '<div class="msg err">Preencha o CPF e a senha.</div>';
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Validando...';
+    msg.innerHTML = '';
+
+    try {
+      const resp = await fetch(`${scriptUrl}?action=login&usuario=${encodeURIComponent(user)}&senha=${encodeURIComponent(pass)}`);
+      const json = await resp.json();
+      if (json.status === 'ok') {
+        usuario = json.usuario;
+        localStorage.setItem('pmal_usuario', JSON.stringify(usuario));
+        iniciarApp();
+      } else {
+        msg.innerHTML = `<div class="msg err">${json.mensagem || 'Acesso negado.'}</div>`;
+      }
+    } catch (e) {
+      msg.innerHTML = '<div class="msg err">Erro de conexão com o Apps Script. Verifique sua internet.</div>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entrar';
+    }
+  }
+
+  function iniciarApp() {
+    document.getElementById('view-login').classList.add('hidden');
+    document.getElementById('view-app').classList.remove('hidden');
+    document.getElementById('user-info').innerHTML = `<span class="status-dot" id="net-dot"></span>${usuario.nome} • ${usuario.opm}`;
+    document.getElementById('n-opm').value = usuario.opm || '';
+    document.getElementById('n-armeiro').value = usuario.nome || '';
+    renderConsulta();
+    sincronizarDados();
+  }
+
+  function logout() {
+    localStorage.removeItem('pmal_usuario');
+    usuario = null;
+    document.getElementById('view-app').classList.add('hidden');
+    document.getElementById('view-login').classList.remove('hidden');
+  }
+
+  function setStatusDot(cls) {
+    const d = document.getElementById('net-dot');
+    if (d) d.className = 'status-dot ' + cls;
+  }
+
+  async function sincronizarDados() {
+    setStatusDot('sync');
+    try {
+      const resp = await fetch(scriptUrl);
+      const json = await resp.json();
+      if (json.status === 'ok' && Array.isArray(json.registros)) {
+        registros = json.registros.reverse();
+        localStorage.setItem('pmal_registros', JSON.stringify(registros));
+      }
+      setStatusDot('');
+    } catch (e) {
+      setStatusDot('off');
+    }
+    renderConsulta();
+    renderResumo();
+  }
+
+  function selecionarFotos(e) {
+    const files = Array.from(e.target.files || []);
+    const erro = document.getElementById('foto-erro');
+    erro.innerHTML = '';
+
+    files.forEach(file => {
+      if (file.size > MAX_FOTO_BYTES) {
+        erro.innerHTML = `<div class="msg err">A foto "${file.name}" ultrapassa 5 MB e foi ignorada.</div>`;
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        fotosSelecionadas.push({ name: file.name, type: file.type, data: ev.target.result });
+        renderFotosPreview();
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  }
+
+  function renderFotosPreview() {
+    const box = document.getElementById('fotos-preview');
+    box.innerHTML = fotosSelecionadas.map((f, i) => `
+      <div class="thumb">
+        <img src="${f.data}" alt="foto" />
+        <button type="button" onclick="removerFoto(${i})">×</button>
+      </div>
+    `).join('');
+  }
+
+  function removerFoto(i) {
+    fotosSelecionadas.splice(i, 1);
+    renderFotosPreview();
+  }
+
+  async function salvarOcorrencia(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-salvar');
+    const msg = document.getElementById('form-msg');
+    btn.disabled = true;
+    btn.textContent = 'Enviando para o Drive...';
+    msg.innerHTML = '';
+
+    const payload = {
+      id: Date.now().toString(),
+      data: new Date().toLocaleDateString('pt-BR'),
+      modelo: document.getElementById('n-modelo').value,
+      serie: document.getElementById('n-serie').value.trim(),
+      subsistema: document.getElementById('n-sub').value,
+      escalao: document.getElementById('n-escalao').value,
+      opm: document.getElementById('n-opm').value.trim(),
+      armeiro: document.getElementById('n-armeiro').value.trim(),
+      status: document.getElementById('n-status').value,
+      defeito: document.getElementById('n-defeito').value.trim(),
+      causa: document.getElementById('n-causa').value.trim(),
+      solucao: document.getElementById('n-solucao').value.trim(),
+      pecas: document.getElementById('n-pecas').value.trim(),
+      fotos: fotosSelecionadas
+    };
+
+    try {
+      const resp = await fetch(scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if (json.status === 'salvo') {
+        payload.fotos = (json.fotos || []).join(' | ');
+        registros.unshift(payload);
+        localStorage.setItem('pmal_registros', JSON.stringify(registros));
+        fotosSelecionadas = [];
+        renderFotosPreview();
+        document.getElementById('form-ocorrencia').reset();
+        document.getElementById('n-opm').value = usuario.opm || '';
+        document.getElementById('n-armeiro').value = usuario.nome || '';
+        msg.innerHTML = '<div class="msg ok">Registro salvo com sucesso no Google Drive!</div>';
+        renderConsulta();
+        renderResumo();
+      } else {
+        msg.innerHTML = `<div class="msg err">Erro ao salvar: ${json.mensagem || 'desconhecido'}</div>`;
+      }
+    } catch (err) {
+      msg.innerHTML = '<div class="msg err">Falha de conexão ao enviar para o Drive.</div>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Salvar Registro no Drive';
+    }
+  }
+
+  function renderConsulta() {
+    const q = document.getElementById('f-busca').value.toLowerCase();
+    const mod = document.getElementById('f-modelo').value;
+    const sub = document.getElementById('f-sub').value;
+    const box = document.getElementById('lista-registros');
+
+    const filtrados = registros.filter(r => {
+      if (mod && r.modelo !== mod) return false;
+      if (sub && r.subsistema !== sub) return false;
+      if (q) {
+        const texto = `${r.modelo} ${r.subsistema} ${r.defeito} ${r.causa} ${r.solucao} ${r.pecas} ${r.armeiro}`.toLowerCase();
+        if (!texto.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filtrados.length === 0) {
+      box.innerHTML = '<div class="card"><p class="sub">Nenhum registro encontrado.</p></div>';
+      return;
+    }
+
+    box.innerHTML = filtrados.map(r => {
+      const stCls = r.status === 'Solucionado' ? 'ok' : (r.status === 'Aguardando peça' ? 'danger' : 'warn');
+      const fotosHtml = r.fotos
+        ? String(r.fotos).split('|').map(u => u.trim()).filter(Boolean)
+            .map((u, i) => `<a href="${u}" target="_blank" style="color:var(--gold); font-size:0.78rem; margin-right:10px;">📷 Foto ${i + 1}</a>`).join('')
+        : '';
+      return `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong>${r.modelo} <span class="sub">• ${r.subsistema}</span></strong>
+            <span class="badge ${stCls}">${r.status || ''}</span>
+          </div>
+          <div class="sub" style="margin:4px 0 8px;">${r.data || ''} • ${r.opm || ''} • ${r.armeiro || ''}</div>
+          <div style="font-size:0.88rem; margin-bottom:4px;"><b>Defeito:</b> ${r.defeito || ''}</div>
+          ${r.causa ? `<div style="font-size:0.85rem; margin-bottom:4px;"><b>Causa:</b> ${r.causa}</div>` : ''}
+          <div style="font-size:0.88rem; margin-bottom:4px;"><b>Solução:</b> ${r.solucao || ''}</div>
+          ${r.pecas ? `<div style="font-size:0.84rem; color:var(--muted);"><b>Peças:</b> ${r.pecas}</div>` : ''}
+          ${fotosHtml ? `<div style="margin-top:8px;">${fotosHtml}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderResumo() {
+    document.getElementById('resumo-total').textContent = `Total de registros sincronizados: ${registros.length}`;
+    const contagem = {};
+    registros.forEach(r => { contagem[r.modelo || 'Outro'] = (contagem[r.modelo || 'Outro'] || 0) + 1; });
+    const max = Math.max(1, ...Object.values(contagem));
+    document.getElementById('resumo-modelos').innerHTML = Object.entries(contagem)
+      .sort((a, b) => b[1] - a[1])
+      .map(([m, c]) => `
+        <div style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem;"><span>${m}</span><b>${c}</b></div>
+          <div class="bar-wrap"><div class="bar" style="width:${(c / max) * 100}%"></div></div>
+        </div>
+      `).join('');
+  }
+
+  function exportarCSV() {
+    if (!registros.length) return;
+    const cols = ['id','data','modelo','serie','subsistema','escalao','opm','armeiro','status','defeito','causa','solucao','pecas','fotos'];
+    const linhas = [cols.join(';')];
+    registros.forEach(r => {
+      linhas.push(cols.map(c => `"${String(r[c] || '').replace(/"/g, '""')}"`).join(';'));
+    });
+    const blob = new Blob([linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `armeiro_pmal_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  }
+
+  function trocarAba(nome) {
+    ['consulta', 'novo', 'resumo'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== nome);
+      document.getElementById('nav-' + t).classList.toggle('active', t === nome);
+    });
+    if (nome === 'resumo') renderResumo();
+  }
+</script>
+</body>
+</html>
