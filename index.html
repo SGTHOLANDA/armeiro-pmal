@@ -132,12 +132,14 @@
       <section id="tab-consulta">
         <div class="card">
           <input id="f-busca" type="search" placeholder="Buscar por marca, modelo, defeito ou peça..." oninput="renderConsulta()" />
-          <select id="f-modelo" style="margin-top:8px;" onchange="renderConsulta()">
-            <option value="">Todas as marcas / modelos</option>
-            <option>Glock G17</option><option>IMBEL IA2</option><option>Benelli M3</option>
-            <option>CBC 151</option><option>Pistola 1911</option><option>Revólver</option><option>Outro</option>
-          </select>
-        </div>
+          <div class="grid2" style="margin-top:8px;">
+            <select id="f-marca" onchange="atualizarModelosPorMarca('f-marca', 'f-modelo', true); renderConsulta();">
+              <option value="">Todas as marcas</option>
+            </select>
+            <select id="f-modelo" onchange="renderConsulta()">
+              <option value="">Todos os modelos</option>
+            </select>
+          </div>
         <div id="lista-registros"></div>
       </section>
 
@@ -171,14 +173,23 @@
           <div class="grid2" style="margin-top:8px;">
             <div>
               <label>Modelo *</label>
-              <select id="n-modelo" required>
-                <option>Glock G17</option><option>IMBEL IA2</option><option>Benelli M3</option>
-                <option>CBC 151</option><option>Pistola 1911</option><option>Revólver</option><option>Outro</option>
+              <div class="grid2" style="margin-top:8px;">
+            <div>
+              <label>Marca *</label>
+              <select id="n-marca" required onchange="atualizarModelosPorMarca('n-marca', 'n-modelo', false)">
+                <option value="">Selecione a marca...</option>
               </select>
             </div>
             <div>
-              <label>Nº Série / Tombamento</label>
-              <input id="n-serie" type="text" placeholder="Ex.: ABC1234" />
+              <label>Modelo *</label>
+              <select id="n-modelo" required>
+                <option value="">Selecione a marca primeiro...</option>
+              </select>
+            </div>
+          </div>
+
+          <label>Nº Série / Tombamento</label>
+          <input id="n-serie" type="text" placeholder="Ex.: ABC1234" />
             </div>
           </div>
 
@@ -323,6 +334,7 @@
   let scriptUrl = localStorage.getItem('pmal_script_url') || DEFAULT_URL;
   let usuario = JSON.parse(localStorage.getItem('pmal_usuario') || 'null');
   let registros = JSON.parse(localStorage.getItem('pmal_registros') || '[]');
+  let armamentos = JSON.parse(localStorage.getItem('pmal_armamentos') || '[]');
   let fotosSelecionadas = [];
 
   function mascaraCPF(campo) {
@@ -373,6 +385,7 @@
     document.getElementById('user-info').innerHTML = `<span class="status-dot" id="net-dot"></span>${usuario.nome} • ${usuario.opm}`;
     document.getElementById('n-opm').value = usuario.opm || '';
     document.getElementById('n-armeiro').value = usuario.nome || '';
+    renderSelectMarcas();
     renderConsulta();
     sincronizarDados();
   }
@@ -434,6 +447,48 @@
         <button type="button" onclick="removerFoto(${i})">×</button>
       </div>
     `).join('');
+  }
+  
+  function renderSelectMarcas() {
+    const marcas = [...new Set(armamentos.map(a => a.marca).filter(Boolean))].sort();
+    const selF = document.getElementById('f-marca');
+    const selN = document.getElementById('n-marca');
+
+    if (selF) {
+      const val = selF.value;
+      selF.innerHTML = '<option value="">Todas as marcas</option>' +
+        marcas.map(m => `<option value="${m}">${m}</option>`).join('');
+      selF.value = val;
+      atualizarModelosPorMarca('f-marca', 'f-modelo', true);
+    }
+    if (selN) {
+      const val = selN.value;
+      selN.innerHTML = '<option value="">Selecione a marca...</option>' +
+        marcas.map(m => `<option value="${m}">${m}</option>`).join('');
+      selN.value = val;
+      atualizarModelosPorMarca('n-marca', 'n-modelo', false);
+    }
+  }
+
+  function atualizarModelosPorMarca(idMarca, idModelo, isFiltro) {
+    const marca = document.getElementById(idMarca).value;
+    const selModelo = document.getElementById(idModelo);
+    const valAtual = selModelo.value;
+
+    const modelos = armamentos
+      .filter(a => !marca ? isFiltro : a.marca === marca)
+      .map(a => a.modelo);
+    const unicos = [...new Set(modelos)].sort();
+
+    if (!marca && !isFiltro) {
+      selModelo.innerHTML = '<option value="">Selecione a marca primeiro...</option>';
+      return;
+    }
+
+    selModelo.innerHTML = (isFiltro ? '<option value="">Todos os modelos</option>' : '<option value="">Selecione o modelo...</option>') +
+      unicos.map(mod => `<option value="${mod}">${mod}</option>`).join('');
+
+    if (unicos.includes(valAtual)) selModelo.value = valAtual;
   }
 
   function removerFoto(i) {
@@ -593,7 +648,12 @@
     const box = document.getElementById('lista-registros');
 
     const filtrados = registros.filter(r => {
+      const marcaFiltro = document.getElementById('f-marca').value;
       if (mod && r.modelo !== mod) return false;
+      if (marcaFiltro) {
+        const marcasDoModelo = armamentos.filter(a => a.modelo === r.modelo).map(a => a.marca);
+        if (!marcasDoModelo.includes(marcaFiltro)) return false;
+      }
       if (q) {
         const texto = `${r.modelo} ${r.defeito} ${r.causa} ${r.solucao} ${r.pecas} ${r.armeiro}`.toLowerCase();
         if (!texto.includes(q)) return false;
@@ -632,6 +692,10 @@
   }
 
   function abrirEdicao(index) {
+    const itemArm = armamentos.find(a => a.modelo === r.modelo);
+    document.getElementById('n-marca').value = itemArm ? itemArm.marca : '';
+    atualizarModelosPorMarca('n-marca', 'n-modelo', false);
+    document.getElementById('n-modelo').value = r.modelo || '';
     const r = registros[index];
     if (!r) return;
     document.getElementById('n-id-original').value = r.id || '';
