@@ -131,20 +131,12 @@
       <!-- ABA CONSULTA -->
       <section id="tab-consulta">
         <div class="card">
-          <input id="f-busca" type="search" placeholder="Buscar defeito, solução, peça..." oninput="renderConsulta()" />
-          <div class="grid2" style="margin-top:8px;">
-            <select id="f-modelo" onchange="renderConsulta()">
-              <option value="">Todos os modelos</option>
-              <option>Glock G17</option><option>IMBEL IA2</option><option>Benelli M3</option>
-              <option>CBC 151</option><option>Pistola 1911</option><option>Revólver</option><option>Outro</option>
-            </select>
-            <select id="f-sub" onchange="renderConsulta()">
-              <option value="">Todos subsistemas</option>
-              <option>Alimentação</option><option>Percussão/Disparo</option><option>Extração/Ejeção</option>
-              <option>Ferrolho/Corrediça</option><option>Carregador</option><option>Miras/Acessórios</option>
-              <option>Segurança</option><option>Outro</option>
-            </select>
-          </div>
+          <input id="f-busca" type="search" placeholder="Buscar por marca, modelo, defeito ou peça..." oninput="renderConsulta()" />
+          <select id="f-modelo" style="margin-top:8px;" onchange="renderConsulta()">
+            <option value="">Todas as marcas / modelos</option>
+            <option>Glock G17</option><option>IMBEL IA2</option><option>Benelli M3</option>
+            <option>CBC 151</option><option>Pistola 1911</option><option>Revólver</option><option>Outro</option>
+          </select>
         </div>
         <div id="lista-registros"></div>
       </section>
@@ -153,6 +145,11 @@
       <section id="tab-novo" class="hidden">
         <form class="card" id="form-ocorrencia" onsubmit="salvarOcorrencia(event)">
           <h3 style="margin-bottom:6px;">Lançar Defeito / Solução</h3>
+          <input type="hidden" id="n-id-original" value="" />
+          <div id="aviso-edicao" class="msg warn hidden" style="margin-bottom:10px; background:rgba(245,158,11,0.15); color:#fde68a;">
+            Editando registro existente — <b>anexe pelo menos 1 foto nova</b> para notificar o desenvolvedor.
+            <button type="button" class="btn btn-sm btn-outline" style="margin-left:8px;" onclick="cancelarEdicao()">Cancelar</button>
+          </div>
           <div class="grid2">
             <div>
               <label>Modelo *</label>
@@ -371,13 +368,23 @@
 
   async function salvarOcorrencia(e) {
     e.preventDefault();
+    const idOriginal = document.getElementById('n-id-original').value.trim();
+    const isEdicao = Boolean(idOriginal);
     const btn = document.getElementById('btn-salvar');
     const msg = document.getElementById('form-msg');
+
+    if (isEdicao && fotosSelecionadas.length === 0) {
+      msg.innerHTML = '<div class="msg err">Para editar um registro, é obrigatório anexar pelo menos 1 foto nova (máx. 5 MB).</div>';
+      return;
+    }
+
     btn.disabled = true;
-    btn.textContent = 'Enviando para o Drive...';
+    btn.textContent = isEdicao ? 'Enviando edição...' : 'Enviando para o Drive...';
     msg.innerHTML = '';
 
     const payload = {
+      acao: isEdicao ? 'editar' : 'novo',
+      id_original: idOriginal,
       id: Date.now().toString(),
       data: new Date().toLocaleDateString('pt-BR'),
       modelo: document.getElementById('n-modelo').value,
@@ -401,16 +408,16 @@
         body: JSON.stringify(payload)
       });
       const json = await resp.json();
-      if (json.status === 'salvo') {
-        payload.fotos = (json.fotos || []).join(' | ');
-        registros.unshift(payload);
-        localStorage.setItem('pmal_registros', JSON.stringify(registros));
-        fotosSelecionadas = [];
-        renderFotosPreview();
-        document.getElementById('form-ocorrencia').reset();
-        document.getElementById('n-opm').value = usuario.opm || '';
-        document.getElementById('n-armeiro').value = usuario.nome || '';
-        msg.innerHTML = '<div class="msg ok">Registro salvo com sucesso no Google Drive!</div>';
+      if (json.status === 'salvo' || json.status === 'edicao_enviada') {
+        if (!isEdicao) {
+          payload.fotos = (json.fotos || []).join(' | ');
+          registros.unshift(payload);
+          localStorage.setItem('pmal_registros', JSON.stringify(registros));
+        }
+        cancelarEdicao();
+        msg.innerHTML = isEdicao
+          ? '<div class="msg ok">Edição registrada e desenvolvedor notificado por e-mail!</div>'
+          : '<div class="msg ok">Registro salvo com sucesso no Google Drive!</div>';
         renderConsulta();
         renderResumo();
       } else {
@@ -420,21 +427,19 @@
       msg.innerHTML = '<div class="msg err">Falha de conexão ao enviar para o Drive.</div>';
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Salvar Registro no Drive';
+      btn.textContent = isEdicao ? 'Enviar Edição e Notificar Desenvolvedor' : 'Salvar Registro no Drive';
     }
   }
 
   function renderConsulta() {
     const q = document.getElementById('f-busca').value.toLowerCase();
     const mod = document.getElementById('f-modelo').value;
-    const sub = document.getElementById('f-sub').value;
     const box = document.getElementById('lista-registros');
 
     const filtrados = registros.filter(r => {
       if (mod && r.modelo !== mod) return false;
-      if (sub && r.subsistema !== sub) return false;
       if (q) {
-        const texto = `${r.modelo} ${r.subsistema} ${r.defeito} ${r.causa} ${r.solucao} ${r.pecas} ${r.armeiro}`.toLowerCase();
+        const texto = `${r.modelo} ${r.defeito} ${r.causa} ${r.solucao} ${r.pecas} ${r.armeiro}`.toLowerCase();
         if (!texto.includes(q)) return false;
       }
       return true;
@@ -445,8 +450,9 @@
       return;
     }
 
-    box.innerHTML = filtrados.map(r => {
+    box.innerHTML = filtrados.map((r, idx) => {
       const stCls = r.status === 'Solucionado' ? 'ok' : (r.status === 'Aguardando peça' ? 'danger' : 'warn');
+      const mesmoArmeiro = usuario && String(r.armeiro || '').trim().toLowerCase() === String(usuario.nome || '').trim().toLowerCase();
       const fotosHtml = r.fotos
         ? String(r.fotos).split('|').map(u => u.trim()).filter(Boolean)
             .map((u, i) => `<a href="${u}" target="_blank" style="color:var(--gold); font-size:0.78rem; margin-right:10px;">📷 Foto ${i + 1}</a>`).join('')
@@ -454,7 +460,7 @@
       return `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-            <strong>${r.modelo} <span class="sub">• ${r.subsistema}</span></strong>
+            <strong>${r.modelo} <span class="sub">• ${r.subsistema || ''}</span></strong>
             <span class="badge ${stCls}">${r.status || ''}</span>
           </div>
           <div class="sub" style="margin:4px 0 8px;">${r.data || ''} • ${r.opm || ''} • ${r.armeiro || ''}</div>
@@ -463,9 +469,41 @@
           <div style="font-size:0.88rem; margin-bottom:4px;"><b>Solução:</b> ${r.solucao || ''}</div>
           ${r.pecas ? `<div style="font-size:0.84rem; color:var(--muted);"><b>Peças:</b> ${r.pecas}</div>` : ''}
           ${fotosHtml ? `<div style="margin-top:8px;">${fotosHtml}</div>` : ''}
+          ${mesmoArmeiro ? `<button type="button" class="btn btn-sm btn-outline" style="margin-top:10px;" onclick="abrirEdicao(${registros.indexOf(r)})">✎ Editar Registro</button>` : ''}
         </div>
       `;
     }).join('');
+  }
+
+  function abrirEdicao(index) {
+    const r = registros[index];
+    if (!r) return;
+    document.getElementById('n-id-original').value = r.id || '';
+    document.getElementById('n-modelo').value = r.modelo || 'Glock G17';
+    document.getElementById('n-serie').value = r.serie || '';
+    document.getElementById('n-sub').value = r.subsistema || 'Alimentação';
+    document.getElementById('n-escalao').value = r.escalao || '1º Escalão';
+    document.getElementById('n-status').value = r.status || 'Solucionado';
+    document.getElementById('n-defeito').value = r.defeito || '';
+    document.getElementById('n-causa').value = r.causa || '';
+    document.getElementById('n-solucao').value = r.solucao || '';
+    document.getElementById('n-pecas').value = r.pecas || '';
+    fotosSelecionadas = [];
+    renderFotosPreview();
+    document.getElementById('aviso-edicao').classList.remove('hidden');
+    document.getElementById('btn-salvar').textContent = 'Enviar Edição e Notificar Desenvolvedor';
+    trocarAba('novo');
+  }
+
+  function cancelarEdicao() {
+    document.getElementById('n-id-original').value = '';
+    document.getElementById('aviso-edicao').classList.add('hidden');
+    document.getElementById('btn-salvar').textContent = 'Salvar Registro no Drive';
+    document.getElementById('form-ocorrencia').reset();
+    document.getElementById('n-opm').value = usuario.opm || '';
+    document.getElementById('n-armeiro').value = usuario.nome || '';
+    fotosSelecionadas = [];
+    renderFotosPreview();
   }
 
   function renderResumo() {
