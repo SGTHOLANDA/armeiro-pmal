@@ -328,7 +328,13 @@
   const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbzZbC8eAaC0qzFOXMegpuGnr3Hf66MU8vh-_1_1BFsbYfpzSYn8WbtzNObsIWZepcyW/exec';
 
   let scriptUrl = localStorage.getItem('pmal_script_url') || DEFAULT_URL;
-  let usuario = JSON.parse(localStorage.getItem('pmal_usuario') || 'null');
+  let usuario = null;
+try {
+  const rawUser = localStorage.getItem('pmal_usuario');
+  if (rawUser && rawUser !== 'undefined') usuario = JSON.parse(rawUser);
+} catch (e) {
+  localStorage.removeItem('pmal_usuario');
+}
   let registros = JSON.parse(localStorage.getItem('pmal_registros') || '[]');
   let armamentos = JSON.parse(localStorage.getItem('pmal_armamentos') || '[]');
   let fotosSelecionadas = [];
