@@ -140,6 +140,7 @@
               <option value="">Todos os modelos</option>
             </select>
           </div>
+        </div>
         <div id="lista-registros"></div>
       </section>
 
@@ -172,9 +173,6 @@
 
           <div class="grid2" style="margin-top:8px;">
             <div>
-              <label>Modelo *</label>
-              <div class="grid2" style="margin-top:8px;">
-            <div>
               <label>Marca *</label>
               <select id="n-marca" required onchange="atualizarModelosPorMarca('n-marca', 'n-modelo', false)">
                 <option value="">Selecione a marca...</option>
@@ -190,8 +188,6 @@
 
           <label>Nº Série / Tombamento</label>
           <input id="n-serie" type="text" placeholder="Ex.: ABC1234" />
-            </div>
-          </div>
 
           <label>Subsistema *</label>
           <select id="n-sub" required>
@@ -365,7 +361,7 @@
       const resp = await fetch(`${scriptUrl}?action=login&usuario=${encodeURIComponent(user)}&senha=${encodeURIComponent(pass)}`);
       const json = await resp.json();
       if (json.status === 'ok') {
-        usuario = json.usuario;
+        usuario = json.usuario || { nome: json.nome, opm: json.opm };
         localStorage.setItem('pmal_usuario', JSON.stringify(usuario));
         iniciarApp();
       } else {
@@ -382,7 +378,7 @@
   function iniciarApp() {
     document.getElementById('view-login').classList.add('hidden');
     document.getElementById('view-app').classList.remove('hidden');
-    document.getElementById('user-info').innerHTML = `<span class="status-dot" id="net-dot"></span>${usuario.nome} • ${usuario.opm}`;
+    document.getElementById('user-info').innerHTML = `<span class="status-dot" id="net-dot"></span>${usuario.nome || ''} • ${usuario.opm || ''}`;
     document.getElementById('n-opm').value = usuario.opm || '';
     document.getElementById('n-armeiro').value = usuario.nome || '';
     renderSelectMarcas();
@@ -407,9 +403,16 @@
     try {
       const resp = await fetch(scriptUrl);
       const json = await resp.json();
-      if (json.status === 'ok' && Array.isArray(json.registros)) {
-        registros = json.registros.reverse();
-        localStorage.setItem('pmal_registros', JSON.stringify(registros));
+      if (json.status === 'ok') {
+        if (Array.isArray(json.registros)) {
+          registros = json.registros.reverse();
+          localStorage.setItem('pmal_registros', JSON.stringify(registros));
+        }
+        if (Array.isArray(json.armamentos)) {
+          armamentos = json.armamentos;
+          localStorage.setItem('pmal_armamentos', JSON.stringify(armamentos));
+          renderSelectMarcas();
+        }
       }
       setStatusDot('');
     } catch (e) {
@@ -666,7 +669,7 @@
       return;
     }
 
-    box.innerHTML = filtrados.map((r, idx) => {
+    box.innerHTML = filtrados.map(r => {
       const stCls = r.status === 'Solucionado' ? 'ok' : (r.status === 'Aguardando peça' ? 'danger' : 'warn');
       const mesmoArmeiro = usuario && String(r.armeiro || '').trim().toLowerCase() === String(usuario.nome || '').trim().toLowerCase();
       const fotosHtml = r.fotos
@@ -692,14 +695,13 @@
   }
 
   function abrirEdicao(index) {
+    const r = registros[index];
+    if (!r) return;
     const itemArm = armamentos.find(a => a.modelo === r.modelo);
     document.getElementById('n-marca').value = itemArm ? itemArm.marca : '';
     atualizarModelosPorMarca('n-marca', 'n-modelo', false);
     document.getElementById('n-modelo').value = r.modelo || '';
-    const r = registros[index];
-    if (!r) return;
     document.getElementById('n-id-original').value = r.id || '';
-    document.getElementById('n-modelo').value = r.modelo || 'Glock G17';
     document.getElementById('n-serie').value = r.serie || '';
     document.getElementById('n-sub').value = r.subsistema || 'Alimentação';
     document.getElementById('n-status').value = r.status || 'Solucionado';
@@ -770,3 +772,6 @@
 </script>
 </body>
 </html>
+```[cite: 19]
+
+*(Bônus: no `fazerLogin()` também deixei `usuario = json.usuario || { nome: json.nome, opm: json.opm };` para aceitar tanto o formato novo quanto o antigo de retorno do `Código.gs` sem ficar `undefined • undefined` no cabeçalho.)*
