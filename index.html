@@ -255,6 +255,10 @@
         <form class="card" id="form-disparo" onsubmit="salvarDisparo(event)">
           <h3>Cadastrar Disparo</h3>
           <p class="sub" style="margin-bottom:10px;">Registro exclusivo para controle do material bélico.</p>
+          <label style="display:flex; align-items:center; gap:8px; margin-bottom:10px; cursor:pointer; color:var(--gold); font-weight:700; font-size:0.85rem;">
+            <input id="d-instrucao" type="checkbox" style="width:auto;" onchange="toggleInstrucao()" />
+            INSTRUÇÃO (sem militar responsável / sem BO)
+          </label>
 
           <div class="grid2">
             <div>
@@ -643,7 +647,26 @@
       btn.textContent = isEdicao ? 'Enviar Edição e Notificar Desenvolvedor' : 'Salvar Registro no Drive';
     }
   }
+function toggleInstrucao() {
+  const isInstrucao = document.getElementById('d-instrucao').checked;
+  const bo = document.getElementById('d-bo');
+  const ordem = document.getElementById('d-ordem');
 
+  bo.disabled = isInstrucao;
+  ordem.disabled = isInstrucao;
+  bo.required = !isInstrucao;
+  ordem.required = !isInstrucao;
+
+  if (isInstrucao) {
+    bo.value = '';
+    ordem.value = '';
+    bo.placeholder = 'Indisponível (INSTRUÇÃO)';
+    ordem.placeholder = 'Indisponível (INSTRUÇÃO)';
+  } else {
+    bo.placeholder = 'Ex.: 12345/2026';
+    ordem.placeholder = 'Ex.: 12345';
+  }
+  
   async function salvarDisparo(e) {
     e.preventDefault();
     const btn = document.getElementById('btn-salvar-disparo');
@@ -652,15 +675,17 @@
     btn.textContent = 'Registrando...';
     msg.innerHTML = '';
 
+    const isInstrucao = document.getElementById('d-instrucao').checked;
+
     const payload = {
-      acao: 'disparo',
-      serie: document.getElementById('d-serie').value.trim(),
-      bo: document.getElementById('d-bo').value.trim(),
-      qtd_disparos: Number(document.getElementById('d-qtd').value),
-      numero_ordem: document.getElementById('d-ordem').value.trim(),
-      situacao_arma: document.getElementById('d-situacao').value,
-      armeiro: usuario ? usuario.nome : '',
-      opm: usuario ? usuario.opm : ''
+     acao: 'disparo',
+     serie: document.getElementById('d-serie').value.trim(),
+     bo: isInstrucao ? 'INSTRUÇÃO' : document.getElementById('d-bo').value.trim(),
+     qtd_disparos: Number(document.getElementById('d-qtd').value),
+     numero_ordem: isInstrucao ? 'N/A (Instrução)' : document.getElementById('d-ordem').value.trim(),
+     situacao_arma: isInstrucao ? 'Instrução' : document.getElementById('d-situacao').value,
+     armeiro: usuario ? usuario.nome : '',
+     opm: usuario ? usuario.opm : ''
     };
 
     try {
@@ -672,6 +697,7 @@
       const json = await resp.json();
       if (json.status === 'disparo_salvo') {
         document.getElementById('form-disparo').reset();
+        toggleInstrucao();
         msg.innerHTML = `<div class="msg ok">Disparo registrado com sucesso! (Protocolo: <b>${json.id}</b>)</div>`;
       } else {
         msg.innerHTML = `<div class="msg err">Erro: ${json.mensagem || 'desconhecido'}</div>`;
