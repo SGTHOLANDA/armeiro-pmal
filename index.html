@@ -129,7 +129,7 @@
 
     <div class="container">
       <!-- ABA CONSULTA -->
-      <section id="tab-consulta">
+      <section id="tab-consulta" class="hidden">
         <div class="card">
           <input id="f-busca" type="search" placeholder="Buscar por marca, modelo, defeito ou peça..." oninput="renderConsulta()" />
           <div class="grid2" style="margin-top:8px;">
@@ -145,7 +145,7 @@
       </section>
 
       <!-- ABA NOVO REGISTRO -->
-      <section id="tab-novo" class="hidden">
+      <section id="tab-novo">
         <form class="card" id="form-ocorrencia" onsubmit="salvarOcorrencia(event)">
           <h3 style="margin-bottom:6px;">Lançar Defeito / Solução</h3>
           <input type="hidden" id="n-id-original" value="" />
@@ -316,8 +316,8 @@
     </div>
 
     <nav>
-      <button id="nav-consulta" class="active" onclick="trocarAba('consulta')">🔍 Consulta</button>
-      <button id="nav-novo" onclick="trocarAba('novo')">➕ Novo</button>
+      <button id="nav-novo" class="active" onclick="trocarAba('novo')">➕ Novo</button>
+      <button id="nav-consulta" onclick="trocarAba('consulta')">🔍 Consulta</button>
       <button id="nav-disparos" onclick="trocarAba('disparos')">🎯 Disparos</button>
       <button id="nav-resumo" onclick="trocarAba('resumo')">📊 Resumo</button>
     </nav>
@@ -389,6 +389,7 @@ try {
     document.getElementById('n-armeiro').value = usuario.nome || '';
     renderSelectMarcas();
     renderConsulta();
+    trocarAba('novo');
     sincronizarDados();
   }
 
