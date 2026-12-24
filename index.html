@@ -103,10 +103,22 @@
       <input id="login-user" type="text" inputmode="numeric" maxlength="14" placeholder="Ex.: 000.000.000-00" autocomplete="username" oninput="mascaraCPF(this)" />
       
       <label>Senha</label>
-      <input id="login-pass" type="password" placeholder="••••••" autocomplete="current-password" />
+      <input id="login-pass" type="password" placeholder="•••••• (deixe em branco no 1º acesso)" autocomplete="current-password" />
 
       <button class="btn" style="width:100%; margin-top:14px;" id="btn-login" onclick="fazerLogin()">Entrar</button>
       <div id="login-msg"></div>
+
+      <!-- BLOCO DE PRIMEIRO ACESSO -->
+      <div id="box-primeiro-acesso" class="hidden" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <p class="sub" style="color:var(--gold); margin-bottom:6px;">
+          Primeiro acesso detectado! Crie sua senha pessoal.
+        </p>
+        <label>Nova senha</label>
+        <input id="new-pass-1" type="password" placeholder="Mínimo 4 caracteres" />
+        <label>Confirmar nova senha</label>
+        <input id="new-pass-2" type="password" placeholder="Repita a senha" />
+        <button class="btn" style="width:100%; margin-top:12px;" id="btn-salvar-senha" onclick="definirSenhaPrimeiroAcesso()">Salvar Senha e Entrar</button>
+      </div>
 
       <p class="sub" style="margin-top:14px; text-align:center;">
         Acesso autorizado exclusivamente pelo desenvolvedor (aba <b>Usuarios</b>).
@@ -128,23 +140,7 @@
     </header>
 
     <div class="container">
-      <!-- ABA CONSULTA -->
-      <section id="tab-consulta" class="hidden">
-        <div class="card">
-          <input id="f-busca" type="search" placeholder="Buscar por marca, modelo, defeito ou peça..." oninput="renderConsulta()" />
-          <div class="grid2" style="margin-top:8px;">
-            <select id="f-marca" onchange="atualizarModelosPorMarca('f-marca', 'f-modelo', true); renderConsulta();">
-              <option value="">Todas as marcas</option>
-            </select>
-            <select id="f-modelo" onchange="renderConsulta()">
-              <option value="">Todos os modelos</option>
-            </select>
-          </div>
-        </div>
-        <div id="lista-registros"></div>
-      </section>
-
-      <!-- ABA NOVO REGISTRO -->
+      <!-- ABA NOVO REGISTRO (PRIMEIRA ABA) -->
       <section id="tab-novo">
         <form class="card" id="form-ocorrencia" onsubmit="salvarOcorrencia(event)">
           <h3 style="margin-bottom:6px;">Lançar Defeito / Solução</h3>
@@ -238,6 +234,22 @@
         </form>
       </section>
 
+      <!-- ABA CONSULTA (APÓS NOVO) -->
+      <section id="tab-consulta" class="hidden">
+        <div class="card">
+          <input id="f-busca" type="search" placeholder="Buscar por marca, modelo, defeito ou peça..." oninput="renderConsulta()" />
+          <div class="grid2" style="margin-top:8px;">
+            <select id="f-marca" onchange="atualizarModelosPorMarca('f-marca', 'f-modelo', true); renderConsulta();">
+              <option value="">Todas as marcas</option>
+            </select>
+            <select id="f-modelo" onchange="renderConsulta()">
+              <option value="">Todos os modelos</option>
+            </select>
+          </div>
+        </div>
+        <div id="lista-registros"></div>
+      </section>
+
       <!-- ABA DISPAROS -->
       <section id="tab-disparos" class="hidden">
         <form class="card" id="form-disparo" onsubmit="salvarDisparo(event)">
@@ -327,16 +339,21 @@
   const MAX_FOTO_BYTES = 5 * 1024 * 1024; // 5 MB
   const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbzZbC8eAaC0qzFOXMegpuGnr3Hf66MU8vh-_1_1BFsbYfpzSYn8WbtzNObsIWZepcyW/exec';
 
+  function lerStorageJSON(chave, padrao) {
+    try {
+      const raw = localStorage.getItem(chave);
+      if (!raw || raw === 'undefined' || raw === 'null') return padrao;
+      return JSON.parse(raw);
+    } catch (e) {
+      localStorage.removeItem(chave);
+      return padrao;
+    }
+  }
+
   let scriptUrl = localStorage.getItem('pmal_script_url') || DEFAULT_URL;
-  let usuario = null;
-try {
-  const rawUser = localStorage.getItem('pmal_usuario');
-  if (rawUser && rawUser !== 'undefined') usuario = JSON.parse(rawUser);
-} catch (e) {
-  localStorage.removeItem('pmal_usuario');
-}
-  let registros = JSON.parse(localStorage.getItem('pmal_registros') || '[]');
-  let armamentos = JSON.parse(localStorage.getItem('pmal_armamentos') || '[]');
+  let usuario = lerStorageJSON('pmal_usuario', null);
+  let registros = lerStorageJSON('pmal_registros', []);
+  let armamentos = lerStorageJSON('pmal_armamentos', []);
   let fotosSelecionadas = [];
 
   function mascaraCPF(campo) {
@@ -355,8 +372,8 @@ try {
     const msg = document.getElementById('login-msg');
     const btn = document.getElementById('btn-login');
 
-    if (!user || !pass) {
-      msg.innerHTML = '<div class="msg err">Preencha o CPF e a senha.</div>';
+    if (!user) {
+      msg.innerHTML = '<div class="msg err">Preencha o CPF.</div>';
       return;
     }
     btn.disabled = true;
@@ -370,6 +387,10 @@ try {
         usuario = json.usuario || { nome: json.nome, opm: json.opm };
         localStorage.setItem('pmal_usuario', JSON.stringify(usuario));
         iniciarApp();
+      } else if (json.status === 'primeiro_acesso') {
+        document.getElementById('box-primeiro-acesso').classList.remove('hidden');
+        document.getElementById('btn-login').classList.add('hidden');
+        msg.innerHTML = `<div class="msg ok">Olá, <b>${json.nome}</b>! Defina sua senha abaixo.</div>`;
       } else {
         msg.innerHTML = `<div class="msg err">${json.mensagem || 'Acesso negado.'}</div>`;
       }
@@ -378,6 +399,50 @@ try {
     } finally {
       btn.disabled = false;
       btn.textContent = 'Entrar';
+    }
+  }
+
+  async function definirSenhaPrimeiroAcesso() {
+    const user = document.getElementById('login-user').value.trim();
+    const s1 = document.getElementById('new-pass-1').value.trim();
+    const s2 = document.getElementById('new-pass-2').value.trim();
+    const msg = document.getElementById('login-msg');
+    const btn = document.getElementById('btn-salvar-senha');
+
+    if (s1.length < 4) {
+      msg.innerHTML = '<div class="msg err">A senha deve ter pelo menos 4 caracteres.</div>';
+      return;
+    }
+    if (s1 !== s2) {
+      msg.innerHTML = '<div class="msg err">As senhas não coincidem.</div>';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+    msg.innerHTML = '';
+
+    try {
+      const resp = await fetch(scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ acao: 'definir_senha', usuario: user, senha: s1 })
+      });
+      const json = await resp.json();
+      if (json.status === 'senha_definida') {
+        usuario = { nome: json.nome, opm: json.opm };
+        localStorage.setItem('pmal_usuario', JSON.stringify(usuario));
+        document.getElementById('box-primeiro-acesso').classList.add('hidden');
+        document.getElementById('btn-login').classList.remove('hidden');
+        iniciarApp();
+      } else {
+        msg.innerHTML = `<div class="msg err">${json.mensagem || 'Erro ao salvar senha.'}</div>`;
+      }
+    } catch (e) {
+      msg.innerHTML = '<div class="msg err">Falha de conexão ao salvar senha.</div>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Salvar Senha e Entrar';
     }
   }
 
@@ -396,6 +461,12 @@ try {
   function logout() {
     localStorage.removeItem('pmal_usuario');
     usuario = null;
+    document.getElementById('box-primeiro-acesso').classList.add('hidden');
+    document.getElementById('btn-login').classList.remove('hidden');
+    document.getElementById('login-pass').value = '';
+    document.getElementById('new-pass-1').value = '';
+    document.getElementById('new-pass-2').value = '';
+    document.getElementById('login-msg').innerHTML = '';
     document.getElementById('view-app').classList.add('hidden');
     document.getElementById('view-login').classList.remove('hidden');
   }
@@ -767,7 +838,7 @@ try {
   }
 
   function trocarAba(nome) {
-    ['consulta', 'novo', 'disparos', 'resumo'].forEach(t => {
+    ['novo', 'consulta', 'disparos', 'resumo'].forEach(t => {
       document.getElementById('tab-' + t).classList.toggle('hidden', t !== nome);
       document.getElementById('nav-' + t).classList.toggle('active', t === nome);
     });
